@@ -12,7 +12,11 @@ create table if not exists public.admins (
   created_at timestamptz not null default now()
 );
 
-create or replace function public.is_admin()
+-- La fonction de contrôle est dans un schéma « private », non exposé par l'API.
+create schema if not exists private;
+grant usage on schema private to anon, authenticated;
+
+create or replace function private.is_admin()
 returns boolean
 language sql
 stable
@@ -21,6 +25,8 @@ set search_path = public
 as $$
   select exists (select 1 from public.admins where user_id = auth.uid());
 $$;
+revoke all on function private.is_admin() from public;
+grant execute on function private.is_admin() to anon, authenticated;
 
 -- ---------------------------------------------------------------------
 -- 2. Produits
@@ -45,7 +51,9 @@ create table if not exists public.products (
 create index if not exists products_listing_idx on public.products (visible, sort_order, created_at desc);
 
 create or replace function public.touch_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql
+set search_path = public
+as $$
 begin
   new.updated_at = now();
   return new;
@@ -90,15 +98,23 @@ alter table public.settings enable row level security;
 
 drop policy if exists "admins: lecture par soi-même" on public.admins;
 create policy "admins: lecture par soi-même" on public.admins
-  for select to authenticated using (user_id = auth.uid());
+  for select to authenticated using (user_id = (select auth.uid()));
 
 drop policy if exists "produits: lecture publique" on public.products;
 create policy "produits: lecture publique" on public.products
-  for select to anon, authenticated using (visible or public.is_admin());
+  for select to anon, authenticated using (visible or (select private.is_admin()));
 
-drop policy if exists "produits: écriture admin" on public.products;
-create policy "produits: écriture admin" on public.products
-  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "produits: ajout admin" on public.products;
+create policy "produits: ajout admin" on public.products
+  for insert to authenticated with check ((select private.is_admin()));
+
+drop policy if exists "produits: modification admin" on public.products;
+create policy "produits: modification admin" on public.products
+  for update to authenticated using ((select private.is_admin())) with check ((select private.is_admin()));
+
+drop policy if exists "produits: suppression admin" on public.products;
+create policy "produits: suppression admin" on public.products
+  for delete to authenticated using ((select private.is_admin()));
 
 drop policy if exists "réglages: lecture publique" on public.settings;
 create policy "réglages: lecture publique" on public.settings
@@ -106,7 +122,7 @@ create policy "réglages: lecture publique" on public.settings
 
 drop policy if exists "réglages: écriture admin" on public.settings;
 create policy "réglages: écriture admin" on public.settings
-  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+  for update to authenticated using ((select private.is_admin())) with check ((select private.is_admin()));
 
 -- ---------------------------------------------------------------------
 -- 5. Stockage des photos : bucket public « produits »
@@ -121,15 +137,15 @@ on conflict (id) do update
 
 drop policy if exists "photos: ajout admin" on storage.objects;
 create policy "photos: ajout admin" on storage.objects
-  for insert to authenticated with check (bucket_id = 'produits' and public.is_admin());
+  for insert to authenticated with check (bucket_id = 'produits' and (select private.is_admin()));
 
 drop policy if exists "photos: modification admin" on storage.objects;
 create policy "photos: modification admin" on storage.objects
-  for update to authenticated using (bucket_id = 'produits' and public.is_admin());
+  for update to authenticated using (bucket_id = 'produits' and (select private.is_admin()));
 
 drop policy if exists "photos: suppression admin" on storage.objects;
 create policy "photos: suppression admin" on storage.objects
-  for delete to authenticated using (bucket_id = 'produits' and public.is_admin());
+  for delete to authenticated using (bucket_id = 'produits' and (select private.is_admin()));
 
 -- ---------------------------------------------------------------------
 -- 6. Après avoir créé le compte du client (Authentication › Users › Add user),

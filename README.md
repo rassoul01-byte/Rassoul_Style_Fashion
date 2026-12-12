@@ -54,6 +54,8 @@ Ouvrez `http://localhost:3000` pour le site et `http://localhost:3000/admin.html
 
 ### 2. Importer le catalogue actuel (une fois)
 
+> Déjà fait pour le projet Supabase `rassoul-style` : les 11 produits pointent vers les photos de `assets/catalogue/`, servies par le site lui-même. Les nouvelles photos ajoutées depuis l'admin vont dans le stockage Supabase. Le script ci-dessous ne sert que pour repartir d'un projet Supabase vide en y recopiant aussi les photos.
+
 ```bash
 npm install
 SUPABASE_URL=https://xxxx.supabase.co SUPABASE_SERVICE_ROLE_KEY=eyJ... npm run import-catalogue
