@@ -1,0 +1,13 @@
+{
+  "name": "rassoul-style-fashion",
+  "private": true,
+  "type": "module",
+  "description": "Boutique Rassoul Style : site statique + espace admin Supabase",
+  "scripts": {
+    "dev": "npx serve .",
+    "import-catalogue": "node scripts/import-catalogue.mjs"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.45.0"
+  }
+}
