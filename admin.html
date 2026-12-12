@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Espace admin — Rassoul Style</title>
+  <meta name="theme-color" content="#161411">
+  <link rel="icon" href="assets/img/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500&family=Manrope:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body>
+  <div class="demo-banner" id="demoBanner" hidden>Mode démo : rien n'est enregistré. Renseignez Supabase dans <code>assets/js/config.js</code> pour activer l'espace admin.</div>
+
+  <!-- Connexion -->
+  <main class="auth" id="viewLogin" hidden>
+    <form class="auth-card" id="loginForm">
+      <div class="auth-brand">RASSOUL STYLE</div>
+      <h1>Espace admin</h1>
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="email" required>
+      <label for="password">Mot de passe</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <p class="form-error" id="loginError" role="alert"></p>
+      <button class="btn btn-primary" type="submit">Se connecter</button>
+      <button class="link-button" type="button" id="forgot">Mot de passe oublié ?</button>
+    </form>
+  </main>
+
+  <!-- Nouveau mot de passe (lien reçu par e-mail) -->
+  <main class="auth" id="viewRecovery" hidden>
+    <form class="auth-card" id="recoveryForm">
+      <div class="auth-brand">RASSOUL STYLE</div>
+      <h1>Nouveau mot de passe</h1>
+      <label for="newPassword">Choisissez un mot de passe (8 caractères minimum)</label>
+      <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
+      <p class="form-error" id="recoveryError" role="alert"></p>
+      <button class="btn btn-primary" type="submit">Enregistrer</button>
+    </form>
+  </main>
+
+  <!-- Compte sans droits -->
+  <main class="auth" id="viewDenied" hidden>
+    <div class="auth-card">
+      <div class="auth-brand">RASSOUL STYLE</div>
+      <h1>Accès refusé</h1>
+      <p>Ce compte n'a pas les droits d'administration. Contactez la personne qui gère le site.</p>
+      <button class="btn btn-ghost" type="button" data-action="logout">Se déconnecter</button>
+    </div>
+  </main>
+
+  <!-- Tableau de bord -->
+  <div class="app" id="viewApp" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <span class="auth-brand">RASSOUL STYLE</span>
+        <nav class="tabs" aria-label="Sections">
+          <button type="button" class="tab" data-tab="products" aria-current="page">Produits</button>
+          <button type="button" class="tab" data-tab="settings">Réglages</button>
+        </nav>
+        <div class="topbar-actions">
+          <a class="btn btn-ghost btn-small" href="./" target="_blank" rel="noopener">Voir le site</a>
+          <button class="btn btn-ghost btn-small" type="button" data-action="logout">Déconnexion</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Produits -->
+      <section id="tabProducts">
+        <div class="toolbar">
+          <div>
+            <h1>Mes produits</h1>
+            <p class="muted" id="productStats"></p>
+          </div>
+          <button class="btn btn-primary" type="button" id="newProduct">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Ajouter un produit
+          </button>
+        </div>
+        <div class="filters">
+          <label class="sr-only" for="search">Rechercher</label>
+          <input id="search" type="search" placeholder="Rechercher un produit…">
+          <label class="sr-only" for="catFilter">Catégorie</label>
+          <select id="catFilter"></select>
+        </div>
+        <div class="product-list" id="productList"></div>
+      </section>
+
+      <!-- Réglages -->
+      <section id="tabSettings" hidden>
+        <div class="toolbar"><div><h1>Réglages du site</h1><p class="muted">Ces informations apparaissent sur la page d'accueil et dans les commandes.</p></div></div>
+        <form class="panel" id="settingsForm">
+          <fieldset>
+            <legend>Commandes</legend>
+            <label for="sWhatsapp">Numéro WhatsApp qui reçoit les commandes</label>
+            <input id="sWhatsapp" name="whatsapp" inputmode="tel" placeholder="221 78 420 05 11" required>
+            <small class="hint">Avec l'indicatif du pays, sans le +. Exemple : 221 78 420 05 11</small>
+            <label for="sAnnouncement">Bandeau en haut du site</label>
+            <input id="sAnnouncement" name="announcement" maxlength="140">
+          </fieldset>
+          <fieldset>
+            <legend>Page d'accueil</legend>
+            <div class="hero-picker">
+              <img id="sHeroPreview" src="assets/img/hero.jpg" alt="Image d'accueil actuelle">
+              <div>
+                <span class="label">Grande photo d'accueil</span>
+                <label class="btn btn-ghost btn-small file-btn">Changer la photo<input type="file" accept="image/*" id="sHeroFile" class="sr-only"></label>
+                <button class="link-button" type="button" id="sHeroReset">Remettre la photo d'origine</button>
+              </div>
+            </div>
+            <label for="sEyebrow">Petit titre</label>
+            <input id="sEyebrow" name="hero_eyebrow" maxlength="60">
+            <label for="sTitle">Grand titre</label>
+            <input id="sTitle" name="hero_title" maxlength="80">
+            <label for="sText">Texte d'accroche</label>
+            <textarea id="sText" name="hero_text" rows="3" maxlength="300"></textarea>
+          </fieldset>
+          <fieldset>
+            <legend>Contact et réseaux</legend>
+            <label for="sEmail">E-mail</label>
+            <input id="sEmail" name="email" type="email">
+            <label for="sInstagram">Instagram (nom d'utilisateur ou lien)</label>
+            <input id="sInstagram" name="instagram" placeholder="@rassoulstyle">
+            <label for="sTiktok">TikTok (nom d'utilisateur ou lien)</label>
+            <input id="sTiktok" name="tiktok" placeholder="@rassoulstyle">
+          </fieldset>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Enregistrer les réglages</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- Éditeur de produit -->
+  <dialog class="editor" id="editor" aria-labelledby="editorTitle">
+    <form id="productForm" method="dialog">
+      <header class="editor-head">
+        <button class="icon-btn" type="button" data-action="close-editor" aria-label="Fermer">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <h2 id="editorTitle">Nouveau produit</h2>
+        <span></span>
+      </header>
+      <div class="editor-body">
+        <div>
+          <span class="label">Photos</span>
+          <p class="hint">La première photo sert de couverture. Si vous mettez plusieurs photos, chacune devient un modèle que le client peut choisir.</p>
+          <div class="photo-grid" id="photoGrid"></div>
+          <p class="hint" id="uploadStatus" role="status"></p>
+        </div>
+        <label for="pName">Nom du produit</label>
+        <input id="pName" maxlength="120" required>
+        <div class="row">
+          <div>
+            <label for="pCategory">Catégorie</label>
+            <select id="pCategory" required></select>
+          </div>
+          <div>
+            <label for="pPrice">Prix (FCFA)</label>
+            <input id="pPrice" inputmode="numeric" placeholder="30 000">
+          </div>
+        </div>
+        <label class="switch"><input type="checkbox" id="pOnRequest"> <span>Prix sur demande (le prix n'est pas affiché)</span></label>
+        <span class="label">Étiquette</span>
+        <div class="segmented" role="radiogroup" aria-label="Étiquette">
+          <label><input type="radio" name="badge" value=""> <span>Aucune</span></label>
+          <label><input type="radio" name="badge" value="nouveau"> <span>Nouveau</span></label>
+          <label><input type="radio" name="badge" value="promo"> <span>Promo</span></label>
+        </div>
+        <label for="pDescription">Description (facultatif)</label>
+        <textarea id="pDescription" rows="4" maxlength="2000" placeholder="Matière, tailles disponibles, délai de confection…"></textarea>
+        <label class="switch"><input type="checkbox" id="pVisible" checked> <span>Visible sur le site</span></label>
+        <label class="switch"><input type="checkbox" id="pFeatured"> <span>Mettre en tête de la boutique</span></label>
+        <p class="form-error" id="productError" role="alert"></p>
+      </div>
+      <footer class="editor-foot">
+        <button class="btn btn-danger-ghost" type="button" id="deleteProduct">Supprimer</button>
+        <button class="btn btn-primary" type="submit" id="saveProduct">Publier</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="assets/js/admin.js"></script>
+</body>
+</html>
